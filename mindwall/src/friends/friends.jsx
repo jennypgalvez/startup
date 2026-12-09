@@ -30,8 +30,12 @@ export function Friends() {
         message = `${event.from} shared activity for ${event.value.friend}: "${event.value.activity}".`;
       } else if (event.type === 'taskCompleted') {
         message = `${event.from} completed "${event.value.task}".`;
+      } else if (event.type === 'taskAdded') {
+        message = `${event.from} added task "${event.value.task}".`;
       } else if (event.type === 'moodUpdated') {
         message = `${event.from} set their mood to ${event.value.mood}.`;
+      } else if (event.type === 'focusCompleted') {
+        message = `${event.from} finished a ${event.value.durationMinutes}-minute focus session!`;
       }
 
       setLiveUpdates((prev) => [message, ...prev.slice(0, 3)]);
