@@ -8,9 +8,12 @@ class ActivityNotifier {
 
     this.socket.onmessage = async (msg) => {
       try {
-        const event = JSON.parse(await msg.data.text());
+        const text = typeof msg.data === 'string' ? msg.data : await msg.data.text();
+        const event = JSON.parse(text);
         this.handlers.forEach((handler) => handler(event));
-      } catch {}
+      } catch (err) {
+        console.error('Error parsing WebSocket message:', err);
+      }
     };
   }
 

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Notifier } from './activityNotifier';
 
 export function Dashboard() {
   const navigate = useNavigate();
@@ -12,6 +13,29 @@ export function Dashboard() {
   // State for mood tracking
   const [mood, setMood] = useState(localStorage.getItem('mindwall_mood') || 'Not Set');
 
+  // State for live WebSocket friend activity
+  const [friendEvents, setFriendEvents] = useState([
+    'Sarah completed her math homework.',
+    'John started his history assignment.'
+  ]);
+
+  // Listen for incoming WebSocket events
+  useEffect(() => {
+    function handleFriendEvent(event) {
+      let message = `${event.from} updated their activity.`;
+      if (event.type === 'taskCompleted') {
+        message = `${event.from} completed "${event.value.task}".`;
+      } else if (event.type === 'moodUpdated') {
+        message = `${event.from} set their mood to ${event.value.mood}.`;
+      }
+
+      setFriendEvents((prev) => [message, ...prev.slice(0, 4)]);
+    }
+
+    Notifier.addHandler(handleFriendEvent);
+    return () => Notifier.removeHandler(handleFriendEvent);
+  }, []);
+
   // Fetch tasks and quote from backend when the dashboard loads
   useEffect(() => {
     fetch('/api/tasks')
@@ -22,7 +46,6 @@ export function Dashboard() {
       .then((data) => setTasks(data))
       .catch((err) => {
         console.error('Error fetching tasks:', err);
-        // Fallback default tasks if API fails or needs login
         setTasks([
           { id: 1, text: 'Finish CS260 assignment', completed: false },
           { id: 2, text: 'Read a chapter of the textbook', completed: false }
@@ -40,11 +63,18 @@ export function Dashboard() {
     if (!taskToToggle) return;
 
     const updatedCompleted = !taskToToggle.completed;
-    
+
     // Update local state immediately for instant feedback
     setTasks(tasks.map(task =>
       (task.id || task._id) === id ? { ...task, completed: updatedCompleted } : task
     ));
+
+    // Broadcast task completion over WebSocket
+    if (updatedCompleted) {
+      Notifier.broadcastEvent(userName, 'taskCompleted', {
+        task: taskToToggle.name || taskToToggle.text,
+      });
+    }
 
     // Sync with the backend
     try {
@@ -57,15 +87,16 @@ export function Dashboard() {
       if (response.ok) {
         const serverTasks = await response.json();
         setTasks(serverTasks);
-      } 
+      }
     } catch (error) {
-      console.error('Error updating task:', error);   
+      console.error('Error updating task:', error);
     }
   }
 
   function handleMoodChange(selectedMood) {
     setMood(selectedMood);
     localStorage.setItem('mindwall_mood', selectedMood);
+    Notifier.broadcastEvent(userName, 'moodUpdated', { mood: selectedMood });
   }
 
   const completedCount = tasks.filter(task => task.completed).length;
@@ -90,7 +121,7 @@ export function Dashboard() {
           <h2>Today's Tasks</h2>
           <ul className="list-unstyled mt-3">
             {Array.isArray(tasks) && tasks.map(task => {
-              const taskId = task.id || task._id; // Use _id if id is not available
+              const taskId = task.id || task._id;
               return (
                 <li key={taskId} className="mb-2">
                   <input
@@ -103,7 +134,7 @@ export function Dashboard() {
                   <label htmlFor={`task-${taskId}`} style={{ textDecoration: task.completed ? 'line-through' : 'none' }}>
                     {task.name || task.text}
                   </label>
-              </li>
+                </li>
               );
             })}
           </ul>
@@ -144,8 +175,11 @@ export function Dashboard() {
 
         <section id="friend-activity" className="card p-3 shadow-sm">
           <h3>Recent Activity of Friends</h3>
-          <p className="mb-1">Sarah completed her math homework.</p>
-          <p className="mb-0">John started his history assignment.</p>
+          {friendEvents.map((activity, index) => (
+            <p key={index} className={index === friendEvents.length - 1 ? 'mb-0' : 'mb-1'}>
+              {activity}
+            </p>
+          ))}
         </section>
 
         <section id="encouragement" className="card p-3 shadow-sm">
