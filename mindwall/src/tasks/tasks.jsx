@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { Notifier } from '../activityNotifier';
 
 export function Tasks() {
+  const userName = localStorage.getItem('userName') || 'Jennifer';
+
   const [tasks, setTasks] = useState([]);
   const [inputText, setInputText] = useState('');
   const [showInput, setShowInput] = useState(false);
@@ -33,6 +36,12 @@ export function Tasks() {
       (task._id || task.id) === id ? { ...task, completed: updatedCompleted } : task
     ));
 
+    if (updatedCompleted) {
+      Notifier.broadcastEvent(userName, 'taskCompleted', {
+        task: taskToToggle.text || taskToToggle.name,
+      });
+    }
+
     try {
       const response = await fetch(`/api/task/${id}`, {
         method: 'PUT',
@@ -51,13 +60,14 @@ export function Tasks() {
 
   async function handleAddTask(e) {
     e.preventDefault();
-    if (inputText.trim() === '') return;
+    const cleanText = inputText.trim();
+    if (cleanText === '') return;
 
     try {
       const response = await fetch('/api/task', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: inputText })
+        body: JSON.stringify({ text: cleanText })
       });
 
       if (response.ok) {
@@ -65,6 +75,10 @@ export function Tasks() {
         setTasks(updatedTasks);
         setInputText('');
         setShowInput(false);
+
+        Notifier.broadcastEvent(userName, 'taskAdded', {
+          task: cleanText,
+        });
       } else {
         alert('Failed to add task. Please try again.');
       }
@@ -99,31 +113,31 @@ export function Tasks() {
               return (
                 <li key={taskId} className="mb-2" style={{ listStyle: 'none' }}>
                   <div>
-                  <input
-                    type="checkbox"
-                    id={`task-${taskId}`}
-                  checked={task.completed}
-                  onChange={() => handleToggle(taskId)}
-                />
-                <label
-                  htmlFor={`task-${taskId}`}
-                  style={{
-                    marginLeft: '8px',
-                    textDecoration: task.completed ? 'line-through' : 'none',
-                    color: task.completed ? '#6c757d' : 'inherit'
-                  }}
-                >
-                  {task.text || task.name}
-                </label>
-                </div>
-                <button
-                  onClick={() => deleteTask(taskId)}
-                  className="btn btn-danger btn-sm"
-                  style={{ marginLeft: '8px' }}
-                >
-                  Delete
-                </button>
-              </li>
+                    <input
+                      type="checkbox"
+                      id={`task-${taskId}`}
+                      checked={task.completed}
+                      onChange={() => handleToggle(taskId)}
+                    />
+                    <label
+                      htmlFor={`task-${taskId}`}
+                      style={{
+                        marginLeft: '8px',
+                        textDecoration: task.completed ? 'line-through' : 'none',
+                        color: task.completed ? '#6c757d' : 'inherit'
+                      }}
+                    >
+                      {task.text || task.name}
+                    </label>
+                  </div>
+                  <button
+                    onClick={() => deleteTask(taskId)}
+                    className="btn btn-danger btn-sm"
+                    style={{ marginLeft: '8px' }}
+                  >
+                    Delete
+                  </button>
+                </li>
               );
             })}
           </ul>

@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { Notifier } from '../activityNotifier';
 
 export function Timer() {
+  const userName = localStorage.getItem('userName') || 'Jennifer';
+
   const [timeLeft, setTimeLeft] = useState(25 * 60); // 25 minutes
   const [isRunning, setIsRunning] = useState(false);
   const [mode, setMode] = useState('work'); // 'work', 'shortBreak', 'longBreak'
@@ -23,6 +26,10 @@ export function Timer() {
       if (mode === 'work') {
         const newCycles = cycles + 1;
         setCycles(newCycles);
+        Notifier.broadcastEvent(userName, 'focusCompleted', {
+          cycles: newCycles,
+          durationMinutes: WORK_TIME / 60,
+        });
         if (newCycles % 4 === 0) {
           switchToLongBreak();
         } else {
@@ -33,7 +40,7 @@ export function Timer() {
       }
     }
     return () => clearInterval(timer);
-  }, [isRunning, timeLeft, mode, cycles]);
+  }, [isRunning, timeLeft, mode, cycles, userName]);
 
   function switchToWork() {
     setMode('work');
