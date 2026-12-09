@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Notifier } from './activityNotifier';
+import { Notifier } from '../activityNotifier';
 
 export function Dashboard() {
   const navigate = useNavigate();
@@ -14,10 +14,7 @@ export function Dashboard() {
   const [mood, setMood] = useState(localStorage.getItem('mindwall_mood') || 'Not Set');
 
   // State for live WebSocket friend activity
-  const [friendEvents, setFriendEvents] = useState([
-    'Sarah completed her math homework.',
-    'John started his history assignment.'
-  ]);
+  const [friendEvents, setFriendEvents] = useState([]);
 
   // Listen for incoming WebSocket events
   useEffect(() => {
@@ -175,11 +172,15 @@ export function Dashboard() {
 
         <section id="friend-activity" className="card p-3 shadow-sm">
           <h3>Recent Activity of Friends</h3>
-          {friendEvents.map((activity, index) => (
-            <p key={index} className={index === friendEvents.length - 1 ? 'mb-0' : 'mb-1'}>
-              {activity}
-            </p>
-          ))}
+          {friendEvents.length === 0 ? (
+            <p className="mb-0 text-muted">Listening for live friend activity...</p>
+          ) : (
+            friendEvents.map((activity, index) => (
+              <p key={index} className={index === friendEvents.length - 1 ? 'mb-0' : 'mb-1'}>
+                {activity}
+              </p>
+            ))
+          )}
         </section>
 
         <section id="encouragement" className="card p-3 shadow-sm">
