@@ -1,7 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { Notifier } from '../activityNotifier';
 
 export function Friends() {
+  const userName = localStorage.getItem('userName') || 'Jennifer';
+
   const [friends, setFriends] = useState([]);
+  const [liveUpdates, setLiveUpdates] = useState([]);
   const [friendName, setFriendName] = useState('');
   const [friendActivity, setFriendActivity] = useState('');
   const [showInput, setShowInput] = useState(false);
@@ -18,19 +22,41 @@ export function Friends() {
       .catch((err) => console.error('Error loading activities:', err));
   }, []);
 
+  // Listen for real-time WebSocket activity events
+  useEffect(() => {
+    function handleLiveEvent(event) {
+      let message = `${event.from} updated their activity.`;
+      if (event.type === 'friendActivity') {
+        message = `${event.from} shared activity for ${event.value.friend}: "${event.value.activity}".`;
+      } else if (event.type === 'taskCompleted') {
+        message = `${event.from} completed "${event.value.task}".`;
+      } else if (event.type === 'moodUpdated') {
+        message = `${event.from} set their mood to ${event.value.mood}.`;
+      }
+
+      setLiveUpdates((prev) => [message, ...prev.slice(0, 3)]);
+    }
+
+    Notifier.addHandler(handleLiveEvent);
+    return () => Notifier.removeHandler(handleLiveEvent);
+  }, []);
+
   // Add a friend after verifying they exist in the database
   async function handleAddFriend(e) {
     e.preventDefault();
     setErrorMsg('');
     if (friendName.trim() === '') return;
 
+    const cleanName = friendName.trim();
+    const cleanActivity = friendActivity.trim() || 'Focusing';
+
     try {
       const response = await fetch('/api/activities', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: friendName.trim(),
-          activity: friendActivity.trim() || 'Focusing',
+          name: cleanName,
+          activity: cleanActivity,
           status: 'Online',
         }),
       });
@@ -41,6 +67,11 @@ export function Friends() {
         setFriendName('');
         setFriendActivity('');
         setShowInput(false);
+
+        Notifier.broadcastEvent(userName, 'friendActivity', {
+          friend: cleanName,
+          activity: cleanActivity,
+        });
       } else {
         const body = await response.json();
         setErrorMsg(body.msg || 'Friend not registered');
@@ -84,6 +115,15 @@ export function Friends() {
             {showInput ? 'Cancel' : '+ Add Friend'}
           </button>
         </div>
+
+        {liveUpdates.length > 0 && (
+          <div className="alert alert-info py-2 mb-3">
+            <strong>Live Updates:</strong>
+            {liveUpdates.map((msg, idx) => (
+              <div key={idx} className="small">{msg}</div>
+            ))}
+          </div>
+        )}
 
         {showInput && (
           <form onSubmit={handleAddFriend} className="mb-4 p-3 border rounded bg-light">
