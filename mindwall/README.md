@@ -107,9 +107,9 @@ For this deliverable I did the following. I checked the box `[x]` and added a de
 
 ## 🚀 WebSocket deliverable
 For this deliverable I did the following. I checked the box `[x]` and added a description for things I completed.
-- [ ] I completed the prerequisites for this deliverable (Simon deployed, GitHub link, Git commits)
-- [ ] **Backend listens for WebSocket connection**: I did not complete this part of the deliverable.
-- [ ] **Frontend makes WebSocket connection**: I did not complete this part of the deliverable.
-- [ ] **Data sent over WebSocket connection**: I did not complete this part of the deliverable.
-- [ ] **WebSocket data displayed**: I did not complete this part of the deliverable.
-- [ ] **Application is fully functional**: I did not complete this part of the deliverable.
+- [X] I completed the prerequisites for this deliverable (Simon deployed, GitHub link, Git commits)
+- [X] **Backend listens for WebSocket connection**: I added peerProxy.js using the ws library to index.js to handle incoming WebSocket connections and manage real-time communication between connected clients.
+- [X] **Frontend makes WebSocket connection**: I created the ActivityNotifier single component to establish a WebSocket connection with the backend server and handle incoming real-time updates.
+- [X] **Data sent over WebSocket connection**: I updated DAshboard.jsx, Friends.jsx and Timer to broadcast relevant user activity data over the established WebSocket connection to the backend server.
+- [X] **WebSocket data displayed**: I registered event listeners in the ActivityNotifier component to update the UI with incoming WebSocket data, ensuring that real-time user activity is displayed correctly.
+- [X] **Application is fully functional**: All react views, express API endpoints, and WebSocket functionality are integrated and working together to provide a seamless user experience with real-time updates.
